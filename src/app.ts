@@ -32,7 +32,7 @@ function send(res: ServerResponse, status: number, body: string, headers: Record
 
 export function createApp(cfg: Config, deps: AppDeps): RequestListener {
   const handler = createMcpHandler(({ authInfo }) => {
-    const server = new McpServer({ name: `lexoffice-${cfg.mandant}`, version: "0.1.0" });
+    const server = new McpServer({ name: `lexoffice-${cfg.mandant}`, version: "0.1.1" });
     registerAll(server, { ...deps.ctx, sub: authInfo?.clientId });
     return server;
   });
@@ -59,6 +59,8 @@ export function createApp(cfg: Config, deps: AppDeps): RequestListener {
       const headers = new Headers();
       for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
       const request = new Request(`${new URL(cfg.resourceUrl).origin}${req.url}`, { method: req.method, headers, body: body ? new Uint8Array(body) : undefined });
+      // authInfo.clientId carries the token SUBJECT (user), not the OAuth client id: the
+      // factory reads it back as ctx.sub for the audit log.
       const response = await handler.fetch(request, {
         authInfo: { token: "(verified)", clientId: auth.sub, scopes: auth.scopes },
       });

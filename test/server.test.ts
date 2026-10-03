@@ -91,6 +91,14 @@ describe("http server", () => {
     expect(audit.at(-1)).toMatchObject({ sub: "thomas" });
   });
 
+  for (const method of ["GET", "DELETE"]) {
+    it(`challenges an unauthenticated ${method} on /mcp`, async () => {
+      const r = await fetch(`${base}/mcp`, { method });
+      expect(r.status).toBe(401);
+      expect(r.headers.get("www-authenticate")).toContain("resource_metadata=");
+    });
+  }
+
   it("answers 404 for other paths", async () => {
     expect((await fetch(`${base}/foo`)).status).toBe(404);
   });

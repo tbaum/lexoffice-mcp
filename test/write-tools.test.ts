@@ -161,4 +161,17 @@ describe("write tools", () => {
     expect(t).toContain("LETZTES-FELD");
     expect(t).not.toContain("gekürzt");
   });
+  it("report a transport failure during an update commit as unknown", async () => {
+    const { client, requests } = fakeLexware({
+      "GET /v1/contacts/c-1": () => ({ id: "c-1", version: 4, company: { name: "Kunde GmbH" } }),
+      "PUT /v1/contacts/c-1": () => { throw new TypeError("fetch failed"); },
+    });
+    const { ctx, audit } = makeCtx(client);
+    const p = await callTool(ctx, "lexoffice_acme_prepare_update_contact", { id: "c-1", note: "neu" });
+    const c = await callTool(ctx, "lexoffice_acme_commit", { token: tokenOf(p) });
+    expect(c.isError).toBe(true);
+    expect(texts(c).join("\n")).toContain("Status unklar");
+    expect(requests.filter((r) => r.method === "PUT")).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ outcome: "unknown", status: 0 });
+  });
 });

@@ -63,6 +63,7 @@ export class PendingStore {
 
   take(token: string, mandant: Mandant): PendingOp {
     const entry = this.entries.get(token);
+    this.sweep();
     if (!entry) throw new PendingError("unknown");
     if (entry.used) throw new PendingError("used");
     if (this.now() > entry.expiresAt) throw new PendingError("expired");

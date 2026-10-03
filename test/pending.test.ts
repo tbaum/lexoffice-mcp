@@ -66,4 +66,12 @@ describe("PendingStore", () => {
     s.put(op());
     expect(s.size).toBe(1);
   });
+  it("drops expired entries on take as well", () => {
+    const { s, advance } = store();
+    const old = s.put(op());
+    for (let i = 0; i < 4; i++) s.put(op());
+    advance(600_001);
+    expect(() => s.take(old, "acme")).toThrow(expect.objectContaining({ reason: "expired" }));
+    expect(s.size).toBe(0);
+  });
 });
