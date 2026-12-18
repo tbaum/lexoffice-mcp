@@ -84,20 +84,21 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
 
 Mehrere Firmen: Schritte 2 und 4 je Firma wiederholen, mit eigenem `MANDANT` und eigener Datei.
 
-6. **Plugin installieren** (Skill + Schutz-Hooks), in Claude Code:
+6. **Plugin installieren** (Skill + Schutz-Hook), in Claude Code:
 
    ```
-   /plugin marketplace add git@github.com:tbaum/lexoffice-mcp.git
+   /plugin marketplace add tbaum/lexoffice-mcp
    /plugin install lexoffice@lexoffice-mcp
    ```
 
    - Skill `lexoffice`: Mandant nie raten, nur das Gefragte lesen, Schreiben nur über Vorschau → OK → `commit`.
    - Hook: die erste lexoffice-Abfrage einer Sitzung legt den Mandanten fest, Aufrufe an einen anderen
-     Mandanten werden abgelehnt (Wechsel = neue Sitzung); jeder `commit` fragt nach. Braucht `jq`.
+     Mandanten werden abgelehnt (Wechsel = neue Sitzung). Braucht `jq`. Die Rückfrage vor `commit`
+     stellt der Server selbst.
    - Optional `lexoffice-cc-import@lexoffice-mcp`: Kreditkarten-CSV nur mit den fehlenden Umsätzen
      für den Lexware-Import bauen — braucht einen lexoffice-sync-Spiegel, Einrichtung im Skill.
-   - Updates: `/plugin marketplace update lexoffice-mcp`. Das Repo ist privat — Zugriff per SSH-Key
-     oder `gh auth login`; automatische Updates im Hintergrund nur mit `GITHUB_TOKEN`.
+   - Updates: `/plugin marketplace update lexoffice-mcp`. Das Repo ist öffentlich, es braucht keinen
+     GitHub-Zugang.
 
 ## Fehlersuche
 

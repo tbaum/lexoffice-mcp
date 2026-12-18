@@ -33,12 +33,12 @@ describe("mandant-pin hook", () => {
     expect(run("mcp__mein-server__lexoffice_beta_get_profile", "s1", home).decision).toBe("deny");
   });
 
-  it("asks before every commit of the pinned Mandant", () => {
+  it("lets a commit of the pinned Mandant through to the server's own confirmation", () => {
     const { home } = run("mcp__lexoffice-acme__lexoffice_acme_prepare_create_contact");
-    expect(run("mcp__lexoffice-acme__lexoffice_acme_commit", "s1", home).decision).toBe("ask");
+    expect(run("mcp__lexoffice-acme__lexoffice_acme_commit", "s1", home).decision).toBe("pass");
   });
 
-  it("denies a commit for another Mandant instead of asking", () => {
+  it("denies a commit for another Mandant", () => {
     const { home } = run("mcp__lexoffice-acme__lexoffice_acme_get_profile");
     expect(run("mcp__lexoffice-beta__lexoffice_beta_commit", "s1", home).decision).toBe("deny");
   });

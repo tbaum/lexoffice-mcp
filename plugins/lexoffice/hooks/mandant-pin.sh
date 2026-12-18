@@ -1,7 +1,7 @@
 #!/bin/bash
 # PreToolUse guard for lexoffice MCP tools (lexoffice_<mandant>_<tool>).
 # The first lexoffice call of a session pins its Mandant; calls to any other Mandant are denied,
-# switching needs a new session. Every commit asks the user, whatever the permission settings say.
+# switching needs a new session. The confirmation before a commit comes from the server (elicitation).
 # The Mandant is read from the TOOL name, not the server name, because users name servers freely.
 # Fails CLOSED for lexoffice tools: no jq, no HOME, unwritable state -> deny.
 input=$(cat)
@@ -36,5 +36,4 @@ pin=$(cat "$pin_file" 2>/dev/null) || deny "lexoffice-mandant-pin: Pin nicht les
 touch "$pin_file" 2>/dev/null
 find "$dir" -type f -mtime +14 -delete 2>/dev/null
 [ "$pin" = "$mandant" ] || deny "Mandant gesperrt auf $pin - Wechsel nur in neuer Sitzung. Nicht umgehen; den Nutzer fragen, ob er eine neue Sitzung fuer $mandant starten will."
-[ "$action" = "commit" ] && decide ask "lexoffice-Schreibvorgang fuer $mandant - Vorschau pruefen, dann bestaetigen."
 exit 0

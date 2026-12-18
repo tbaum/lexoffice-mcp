@@ -31,8 +31,9 @@ Writes run in three steps, every time:
 
 1. `prepare_*` — builds the request, writes nothing, returns a preview and a token (10 min, single use).
 2. Show the user the preview (recipient, Positionen, Beträge) and wait for an explicit OK.
-3. `commit` with that token — executes exactly the previewed request, once. The plugin's hook makes
-   Claude Code ask before every commit.
+3. `commit` with that token — executes exactly the previewed request, once. The server itself
+   asks the user in a dialog before writing; without a ticked "Jetzt in lexoffice ausführen" nothing is
+   written.
 
 Changed wishes after the preview → new `prepare_*`. "Status unklar" after commit → check in lexoffice
 (list_vouchers / get_document) before anything else. A server restart drops prepared tokens —
