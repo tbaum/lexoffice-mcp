@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "description": "Local MCP server (stdio, Docker) for the Lexware Office (lexoffice) API, one instance per company",
   "scripts": {
     "build": "tsc -b",
