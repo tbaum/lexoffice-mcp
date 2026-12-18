@@ -26,11 +26,11 @@ describe("loadConfig", () => {
     }
   });
 
-  it.each(["meine_firma", "acme2", "a"])("accepts any company slug like %s", (mandant) => {
+  it.each(["meinefirma", "acme2", "a"])("accepts any company slug like %s", (mandant) => {
     expect(loadConfig({ ...valid, MANDANT: mandant }).mandant).toBe(mandant);
   });
 
-  it.each(["Acme", "2acme", "acme-gmbh", "a".repeat(25)])("rejects a slug unfit for tool names: %s", (mandant) => {
+  it.each(["Acme", "2acme", "acme-gmbh", "meine_firma", "a".repeat(25)])("rejects a slug unfit for tool names: %s", (mandant) => {
     expect(() => loadConfig({ ...valid, MANDANT: mandant })).toThrow(/MANDANT/);
   });
 });

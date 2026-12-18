@@ -1,0 +1,6 @@
+{
+  "name": "lexoffice",
+  "version": "0.1.0",
+  "description": "Skill and guard hooks for the local lexoffice MCP servers (lexoffice_<mandant>_* tools): one Mandant per session, commit always asks",
+  "author": { "name": "Thomas Baum" }
+}

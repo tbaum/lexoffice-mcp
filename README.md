@@ -13,7 +13,7 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
 - **Lesen:** Profil, Kontakte, Belege, Rechnungen/Angebote/Gutschriften, Belegliste, PDFs, …
 - **Schreiben nur zweistufig:** `prepare_*` zeigt eine Vorschau und gibt ein einmaliges Token
   (10 min gültig, nur im Speicher); erst `commit` führt genau diesen Vorgang aus. Tipp: `commit`
-  in Claude auf „immer fragen“ stellen.
+  in Claude auf „immer fragen“ stellen — das Plugin (Schritt 6) erledigt das.
 - **Gibt es nicht:** Festschreiben (finalize), Löschen, Webhooks, Datei-Uploads.
 - **Protokoll:** jeder `commit` schreibt eine JSON-Zeile nach stderr (Firma, Vorgang, Status,
   Id) — nie Inhalte oder Keys. Claude Code legt stderr im MCP-Log ab.
@@ -36,7 +36,7 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
 
    | Variable | Pflicht | Bedeutung |
    |---|---|---|
-   | `MANDANT` | ja | Kurzname, `a-z 0-9 _`, max. 24 Zeichen, beginnt mit Buchstabe — landet im Tool-Namen |
+   | `MANDANT` | ja | Kurzname, `a-z 0-9`, max. 24 Zeichen, beginnt mit Buchstabe, kein `_` — landet im Tool-Namen `lexoffice_<MANDANT>_*` |
    | `EXPECTED_COMPANY_NAME` | ja | Firmenname exakt so, wie die API ihn meldet (`companyName` aus `/v1/profile`); bei Abweichung startet der Server nicht und nennt den gefundenen Namen |
    | `LEXOFFICE_API_KEY` | ja | der Key aus Schritt 1 |
    | `DEBUG` | nein | `true` loggt API-Aufrufe (ohne Key) nach stderr |
@@ -72,6 +72,19 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
    „Zeig mir das lexoffice-Profil“ → Antwort beginnt mit `Mandant: Meine Firma GmbH (meinefirma)`.
 
 Mehrere Firmen: Schritte 2 und 4 je Firma wiederholen, mit eigenem `MANDANT` und eigener Datei.
+
+6. **Plugin installieren** (Skill + Schutz-Hooks), in Claude Code:
+
+   ```
+   /plugin marketplace add git@github.com:tbaum/lexoffice-mcp.git
+   /plugin install lexoffice@lexoffice-mcp
+   ```
+
+   - Skill `lexoffice`: Mandant nie raten, nur das Gefragte lesen, Schreiben nur über Vorschau → OK → `commit`.
+   - Hook: die erste lexoffice-Abfrage einer Sitzung legt den Mandanten fest, Aufrufe an einen anderen
+     Mandanten werden abgelehnt (Wechsel = neue Sitzung); jeder `commit` fragt nach. Braucht `jq`.
+   - Updates: `/plugin marketplace update lexoffice-mcp`. Das Repo ist privat — Zugriff per SSH-Key
+     oder `gh auth login`; automatische Updates im Hintergrund nur mit `GITHUB_TOKEN`.
 
 ## Fehlersuche
 

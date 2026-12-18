@@ -15,7 +15,7 @@ export class ConfigError extends Error {
 }
 
 const REQUIRED = ["MANDANT", "EXPECTED_COMPANY_NAME", "LEXOFFICE_API_KEY"] as const;
-const MANDANT_PATTERN = /^[a-z][a-z0-9_]{0,23}$/;
+const MANDANT_PATTERN = /^[a-z][a-z0-9]{0,23}$/;
 
 /** Read and validate the environment. Error messages name variables, never values. */
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -24,7 +24,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 
   const mandant = env.MANDANT?.trim();
   if (mandant && !MANDANT_PATTERN.test(mandant))
-    problems.push("MANDANT must be 1-24 characters a-z, 0-9 or _, starting with a letter");
+    problems.push("MANDANT must be 1-24 characters a-z or 0-9, starting with a letter");
 
   if (problems.length) throw new ConfigError(problems);
   return {

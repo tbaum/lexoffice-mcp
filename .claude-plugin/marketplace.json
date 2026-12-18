@@ -1,0 +1,16 @@
+{
+  "name": "lexoffice-mcp",
+  "owner": {
+    "name": "Thomas Baum"
+  },
+  "metadata": {
+    "description": "Local lexoffice (Lexware Office) MCP server and its Claude Code plugin"
+  },
+  "plugins": [
+    {
+      "name": "lexoffice",
+      "source": "./plugin",
+      "description": "Skill and guard hooks for the local lexoffice MCP servers: one Mandant per session, commit always asks"
+    }
+  ]
+}
