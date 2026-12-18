@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const HOOK = join(import.meta.dirname, "../plugin/hooks/mandant-pin.sh");
+const HOOK = join(import.meta.dirname, "../plugins/lexoffice/hooks/mandant-pin.sh");
 
 function run(tool: string, session = "s1", home = mkdtempSync(join(tmpdir(), "pin-"))) {
   const r = spawnSync("bash", [HOOK], { input: JSON.stringify({ tool_name: tool, session_id: session }), env: { ...process.env, HOME: home } });

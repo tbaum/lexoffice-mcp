@@ -1,0 +1,6 @@
+{
+  "name": "lexoffice-cc-import",
+  "version": "0.1.0",
+  "description": "Import only the missing credit-card transactions of a bank CSV export into Lexware Office, checked against a lexoffice-sync mirror",
+  "author": { "name": "Thomas Baum" }
+}

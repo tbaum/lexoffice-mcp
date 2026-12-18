@@ -9,8 +9,13 @@
   "plugins": [
     {
       "name": "lexoffice",
-      "source": "./plugin",
+      "source": "./plugins/lexoffice",
       "description": "Skill and guard hooks for the local lexoffice MCP servers: one Mandant per session, commit always asks"
+    },
+    {
+      "name": "lexoffice-cc-import",
+      "source": "./plugins/lexoffice-cc-import",
+      "description": "Import only the missing credit-card transactions of a bank CSV export into Lexware Office (needs a lexoffice-sync mirror)"
     }
   ]
 }
