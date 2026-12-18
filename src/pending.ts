@@ -36,7 +36,7 @@ interface Entry {
 /**
  * In-memory, single-use tokens for prepared writes. The payload is frozen at prepare time
  * (deep copy), so nothing the model sends later can change what commit executes.
- * Process-local on purpose: a pod restart drops all pending writes.
+ * Process-local on purpose: a restart drops all pending writes.
  */
 export class PendingStore {
   private readonly entries = new Map<string, Entry>();

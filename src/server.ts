@@ -1,7 +1,6 @@
-import { createServer } from "node:http";
-import { createApp } from "./app.js";
-import { stdoutAudit } from "./audit.js";
-import { createVerifier } from "./auth.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { createMcpServer } from "./app.js";
+import { stderrAudit } from "./audit.js";
 import { loadConfig } from "./config.js";
 import { LexwareClient } from "./lexware/client.js";
 import { verifyMandant } from "./mandant.js";
@@ -12,18 +11,17 @@ const LEXWARE_BASE_URL = "https://api.lexware.io";
 async function main() {
   const cfg = loadConfig(process.env);
   const client = new LexwareClient({ baseUrl: LEXWARE_BASE_URL, apiKey: cfg.apiKey, debug: cfg.debug });
-  // Refuse to serve unless the key belongs to the expected company (guards against swapped secrets).
   const info = await verifyMandant(client, cfg);
-  const app = createApp(cfg, {
-    ctx: { client, info, pending: new PendingStore(), log: stdoutAudit },
-    verifier: createVerifier(cfg),
-  });
-  createServer(app).listen(cfg.port, () => {
-    console.log(JSON.stringify({ level: "info", msg: "listening", port: cfg.port, mandant: info.mandant, company: info.companyName }));
-  });
+  const ctx = { client, info, pending: new PendingStore(), log: stderrAudit };
+  serveStdio(() => createMcpServer(ctx), { onerror: (e) => log("error", "transport error", e.name) });
+  log("info", `serving ${info.header} on stdio`);
+}
+
+function log(level: string, msg: string, error?: string) {
+  console.error(JSON.stringify({ level, msg, ...(error && { error }) }));
 }
 
 main().catch((e: Error) => {
-  console.error(JSON.stringify({ level: "fatal", msg: e.message, error: e.name }));
+  log("fatal", e.message, e.name);
   process.exit(1);
 });

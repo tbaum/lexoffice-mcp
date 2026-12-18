@@ -1,9 +1,10 @@
-import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import { createMcpServer } from "../src/app.js";
 import type { AuditEntry } from "../src/audit.js";
 import { LexwareClient } from "../src/lexware/client.js";
 import type { MandantInfo } from "../src/mandant.js";
 import { PendingStore } from "../src/pending.js";
-import { registerAll, type ToolContext } from "../src/tools/registry.js";
+import type { ToolContext } from "../src/tools/registry.js";
 
 export interface Recorded {
   method: string;
@@ -56,11 +57,7 @@ export function makeCtx(client: LexwareClient, info: MandantInfo = ACME) {
 }
 
 export function handlerFor(ctx: ToolContext) {
-  return createMcpHandler(() => {
-    const s = new McpServer({ name: "lexoffice-test", version: "0" });
-    registerAll(s, ctx);
-    return s;
-  });
+  return createMcpHandler(() => createMcpServer(ctx));
 }
 
 let nextId = 1;

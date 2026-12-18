@@ -5,7 +5,6 @@ export interface AuditEntry {
   operation: string;
   status: number;
   resultId?: string;
-  sub?: string;
   outcome: "ok" | "error" | "unknown";
 }
 
@@ -13,9 +12,9 @@ export interface AuditLog {
   write(e: AuditEntry): void;
 }
 
-/** One JSON line per write on stdout (→ Loki). Never payloads, keys or tokens. */
-export const stdoutAudit: AuditLog = {
+/** One JSON line per write on stderr (stdout carries the MCP protocol). Never payloads, keys or tokens. */
+export const stderrAudit: AuditLog = {
   write(e) {
-    process.stdout.write(JSON.stringify({ ts: new Date().toISOString(), audit: "lexoffice-write", ...e }) + "\n");
+    process.stderr.write(JSON.stringify({ ts: new Date().toISOString(), audit: "lexoffice-write", ...e }) + "\n");
   },
 };

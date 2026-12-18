@@ -7,10 +7,6 @@ const cfg = loadConfig({
   MANDANT: "acme",
   EXPECTED_COMPANY_NAME: "Acme GmbH",
   LEXOFFICE_API_KEY: "k",
-  RESOURCE_URL: "https://lexoffice-a.example.com/mcp",
-  OAUTH_ISSUER: "https://auth.example.com",
-  OAUTH_JWKS_URL: "https://auth.example.com/jwks",
-  OAUTH_REQUIRED_SCOPE: "lexoffice:acme",
 });
 
 function clientReturning(profile: object) {

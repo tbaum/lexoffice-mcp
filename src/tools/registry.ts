@@ -13,8 +13,6 @@ export interface ToolContext {
   info: MandantInfo;
   pending: PendingStore;
   log: AuditLog;
-  /** Subject of the verified access token, for the audit log. */
-  sub?: string;
 }
 
 export const MANDANT_RULE =

@@ -200,7 +200,7 @@ export function registerWrite(server: McpServer, ctx: ToolContext): void {
       const query = rawQuery ? Object.fromEntries(new URLSearchParams(rawQuery)) : undefined;
       try {
         const res = await client.request<{ id: string; version?: number }>(op.method, path!, { body: op.body, query, idempotent: false });
-        ctx.log.write({ mandant: info.mandant, operation: op.operation, status: 200, resultId: res.id, sub: ctx.sub, outcome: "ok" });
+        ctx.log.write({ mandant: info.mandant, operation: op.operation, status: 200, resultId: res.id, outcome: "ok" });
         let summary = `Ausgeführt: ${op.operation}, id ${res.id}.`;
         if (op.operation.startsWith("create_draft:")) {
           // Read-back is informational only: the draft exists, a failure here must not look like a failed write.
@@ -215,7 +215,7 @@ export function registerWrite(server: McpServer, ctx: ToolContext): void {
       } catch (e) {
         const status = e instanceof LexwareApiError ? e.status : 0;
         const unknown = status === 0 || status >= 500;
-        ctx.log.write({ mandant: info.mandant, operation: op.operation, status, sub: ctx.sub, outcome: unknown ? "unknown" : "error" });
+        ctx.log.write({ mandant: info.mandant, operation: op.operation, status, outcome: unknown ? "unknown" : "error" });
         if (unknown) return errorResult(ctx, "Status unklar – in lexoffice prüfen, ob der Vorgang angelegt wurde. Nicht automatisch wiederholen.");
         if (status === 409) return errorResult(ctx, "Datensatz wurde inzwischen geändert – neu vorbereiten.");
         return errorResult(ctx, `lexoffice lehnt ab (HTTP ${status}): ${(e as Error).message}`);

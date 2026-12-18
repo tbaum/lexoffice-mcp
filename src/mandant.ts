@@ -16,7 +16,7 @@ export class MandantMismatchError extends Error {
   }
 }
 
-/** Startup check: the configured key must belong to the expected company, otherwise the pod must not serve. */
+/** Startup check: the configured key must belong to the expected company, otherwise the server must not start. */
 export async function verifyMandant(client: LexwareClient, cfg: Config): Promise<MandantInfo> {
   const profile = await client.get<{ organizationId: string; companyName: string }>("/v1/profile");
   if (profile.companyName !== cfg.expectedCompanyName) throw new MandantMismatchError(profile.companyName, cfg.expectedCompanyName);
