@@ -1,7 +1,7 @@
 import { StdioServerTransport, serveStdio } from "@modelcontextprotocol/server/stdio";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
-import { createMcpServer } from "../src/app.js";
+import { createMcpServer, VERSION } from "../src/app.js";
 import { stderrAudit } from "../src/audit.js";
 import { fakeLexware, makeCtx } from "./harness.js";
 
@@ -29,7 +29,7 @@ describe("stdio server", () => {
   it("initializes and lists the Mandant tools, writing only JSON-RPC to stdout", async () => {
     const { send, reply, lines, handle } = connect();
     send({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } });
-    expect((await reply(1)).result.serverInfo).toMatchObject({ name: "lexoffice-acme", version: "0.2.0" });
+    expect((await reply(1)).result.serverInfo).toMatchObject({ name: "lexoffice-acme", version: VERSION });
     send({ method: "notifications/initialized" });
     send({ id: 2, method: "tools/list" });
     const names = (await reply(2)).result.tools.map((t: { name: string }) => t.name);

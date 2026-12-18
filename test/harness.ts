@@ -1,5 +1,6 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createMcpServer } from "../src/app.js";
+import type { Confirm, Confirmation } from "../src/confirm.js";
 import type { AuditEntry } from "../src/audit.js";
 import { LexwareClient } from "../src/lexware/client.js";
 import type { MandantInfo } from "../src/mandant.js";
@@ -50,10 +51,12 @@ export function fakeLexware(routes: Record<string, Route>) {
   return { client, requests };
 }
 
-export function makeCtx(client: LexwareClient, info: MandantInfo = ACME) {
+export function makeCtx(client: LexwareClient, info: MandantInfo = ACME, answer: Confirmation = "yes") {
   const audit: AuditEntry[] = [];
-  const ctx: ToolContext = { client, info, pending: new PendingStore(), log: { write: (e) => audit.push(e) } };
-  return { ctx, audit };
+  const asked: string[] = [];
+  const confirm: Confirm = async (message) => (asked.push(message), answer);
+  const ctx: ToolContext = { client, info, pending: new PendingStore(), log: { write: (e) => audit.push(e) }, confirm };
+  return { ctx, audit, asked };
 }
 
 export function handlerFor(ctx: ToolContext) {

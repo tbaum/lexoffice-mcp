@@ -14,8 +14,9 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
 
 - **Lesen:** Profil, Kontakte, Belege, Rechnungen/Angebote/Gutschriften, Belegliste, PDFs, …
 - **Schreiben nur zweistufig:** `prepare_*` zeigt eine Vorschau und gibt ein einmaliges Token
-  (10 min gültig, nur im Speicher); erst `commit` führt genau diesen Vorgang aus. Tipp: `commit`
-  in Claude auf „immer fragen“ stellen — das Plugin (Schritt 6) erledigt das.
+  (10 min gültig, nur im Speicher); erst `commit` führt genau diesen Vorgang aus. Vor dem Ausführen
+  fragt der Server selbst nach (MCP-Elicitation, Dialog „Jetzt in lexoffice ausführen“) — ohne Ja
+  wird nichts geschrieben. Ein Client ohne Elicitation kann nicht schreiben.
 - **Gibt es nicht:** Festschreiben (finalize), Löschen, Webhooks, Datei-Uploads.
 - **Protokoll:** jeder `commit` schreibt eine JSON-Zeile nach stderr (Firma, Vorgang, Status,
   Id) — nie Inhalte oder Keys. Claude Code legt stderr im MCP-Log ab.
@@ -46,14 +47,14 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
 3. **Image bauen** (Tests laufen beim Bauen mit):
 
    ```bash
-   docker build -t lexoffice-mcp:0.2.0 .
+   docker build -t lexoffice-mcp:latest .
    ```
 
 4. **In Claude Code eintragen** (für alle Projekte):
 
    ```bash
    claude mcp add lexoffice-meinefirma --scope user -- \
-     docker run -i --rm --env-file "$HOME/.config/lexoffice-mcp/meinefirma.env" lexoffice-mcp:0.2.0
+     docker run -i --rm --env-file "$HOME/.config/lexoffice-mcp/meinefirma.env" lexoffice-mcp:latest
    ```
 
    **Zusätzlich im Chat der Claude-Desktop-App** (der Code-Tab nutzt schon die Einträge oben):
@@ -66,7 +67,7 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
      "mcpServers": {
        "lexoffice-meinefirma": {
          "command": "/usr/local/bin/docker",
-         "args": ["run", "-i", "--rm", "--env-file", "/Users/<du>/.config/lexoffice-mcp/meinefirma.env", "lexoffice-mcp:0.2.0"]
+         "args": ["run", "-i", "--rm", "--env-file", "/Users/<du>/.config/lexoffice-mcp/meinefirma.env", "lexoffice-mcp:latest"]
        }
      }
    }
@@ -75,7 +76,8 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
    **Im Chat greift das Plugin nicht** (Schritt 6 wirkt nur in Claude Code):
    - keine Mandanten-Sperre je Unterhaltung — bei mehreren Firmen selbst darauf achten, die Zeile
      `Mandant: …` jeder Antwort zeigt, welche Firma gemeint ist;
-   - die Nachfrage vor `commit` kommt nur von der App: bei `commit` **nie „immer erlauben“** wählen.
+   - die Nachfrage vor `commit` stellt der Server selbst (Elicitation) — sie greift auch bei
+     „immer erlauben“; kann die App keine Elicitation, verweigert `commit` das Schreiben.
 
 5. **Prüfen:** `claude mcp list` zeigt `lexoffice-meinefirma … ✓ Connected`. In Claude:
    „Zeig mir das lexoffice-Profil“ → Antwort beginnt mit `Mandant: Meine Firma GmbH (meinefirma)`.

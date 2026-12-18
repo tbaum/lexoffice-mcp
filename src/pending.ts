@@ -61,15 +61,25 @@ export class PendingStore {
     return token;
   }
 
+  /** Validates a token without using it up. */
+  peek(token: string, mandant: Mandant): PendingOp {
+    return structuredClone(this.valid(token, mandant).op);
+  }
+
   take(token: string, mandant: Mandant): PendingOp {
+    const entry = this.valid(token, mandant);
+    entry.used = true;
+    return structuredClone(entry.op);
+  }
+
+  private valid(token: string, mandant: Mandant): Entry {
     const entry = this.entries.get(token);
     this.sweep();
     if (!entry) throw new PendingError("unknown");
     if (entry.used) throw new PendingError("used");
     if (this.now() > entry.expiresAt) throw new PendingError("expired");
     if (entry.op.mandant !== mandant) throw new PendingError("wrong-mandant");
-    entry.used = true;
-    return structuredClone(entry.op);
+    return entry;
   }
 
   private sweep(): void {

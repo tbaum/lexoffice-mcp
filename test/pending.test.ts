@@ -75,3 +75,21 @@ describe("PendingStore", () => {
     expect(s.size).toBe(0);
   });
 });
+
+describe("PendingStore.peek", () => {
+  it("validates without using the token up", () => {
+    const { s } = store();
+    const token = s.put(op());
+    expect(s.peek(token, "acme").operation).toBe("create_contact");
+    expect(s.take(token, "acme").operation).toBe("create_contact");
+    expect(() => s.peek(token, "acme")).toThrow(expect.objectContaining({ reason: "used" }));
+  });
+
+  it("applies the same checks as take", () => {
+    const { s, advance } = store();
+    const token = s.put(op());
+    expect(() => s.peek(token, "beta")).toThrow(expect.objectContaining({ reason: "wrong-mandant" }));
+    advance(600_001);
+    expect(() => s.peek(token, "acme")).toThrow(PendingError);
+  });
+});

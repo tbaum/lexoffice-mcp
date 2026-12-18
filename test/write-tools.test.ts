@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { callTool, fakeLexware, listTools, makeCtx, texts } from "./harness.js";
+import { ACME, callTool, fakeLexware, listTools, makeCtx, texts } from "./harness.js";
 
 const draftInvoice = {
   type: "invoice",
@@ -173,5 +173,41 @@ describe("write tools", () => {
     expect(texts(c).join("\n")).toContain("Status unklar");
     expect(requests.filter((r) => r.method === "PUT")).toHaveLength(1);
     expect(audit[0]).toMatchObject({ outcome: "unknown", status: 0 });
+  });
+});
+
+describe("commit asks the user first", () => {
+  const contact = { roles: { vendor: {} }, company: { name: "X GmbH" } };
+
+  it("shows the prepared preview in the question", async () => {
+    const { client } = fakeLexware({ "POST /v1/contacts": () => ({ id: "c-9" }) });
+    const { ctx, asked } = makeCtx(client);
+    const p = await callTool(ctx, "lexoffice_acme_prepare_create_contact", contact);
+    await callTool(ctx, "lexoffice_acme_commit", { token: tokenOf(p) });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("Mandant: Acme GmbH (acme)");
+    expect(asked[0]).toContain("X GmbH");
+  });
+
+  it("writes nothing and uses the token up when the user declines", async () => {
+    const { client, requests } = fakeLexware({ "POST /v1/contacts": () => ({ id: "c-9" }) });
+    const { ctx, audit } = makeCtx(client, ACME, "no");
+    const p = await callTool(ctx, "lexoffice_acme_prepare_create_contact", contact);
+    const c = await callTool(ctx, "lexoffice_acme_commit", { token: tokenOf(p) });
+    expect(c.isError).toBe(true);
+    expect(texts(c).join(" ")).toContain("abgelehnt");
+    expect(requests.filter((r) => r.method !== "GET")).toEqual([]);
+    expect(audit).toEqual([]);
+    expect(texts(await callTool(ctx, "lexoffice_acme_commit", { token: tokenOf(p) })).join(" ")).toContain("bereits verwendet");
+  });
+
+  it("refuses to write when the client cannot ask, and keeps the token", async () => {
+    const { client, requests } = fakeLexware({ "POST /v1/contacts": () => ({ id: "c-9" }) });
+    const { ctx } = makeCtx(client, ACME, "unsupported");
+    const p = await callTool(ctx, "lexoffice_acme_prepare_create_contact", contact);
+    const c = await callTool(ctx, "lexoffice_acme_commit", { token: tokenOf(p) });
+    expect(texts(c).join(" ")).toContain("keine Rückfrage");
+    expect(requests.filter((r) => r.method !== "GET")).toEqual([]);
+    expect(ctx.pending.peek(tokenOf(p), "acme").operation).toBe("create_contact");
   });
 });

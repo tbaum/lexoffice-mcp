@@ -1,4 +1,4 @@
-import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
+import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import { LexwareApiError } from "../lexware/errors.js";
 import { PendingError, type PendingOp } from "../pending.js";
@@ -26,6 +26,10 @@ const DRAFT_SHAPES = {
   "delivery-note": genericDocumentInputShape,
 } as const;
 type DraftType = keyof typeof DRAFT_SHAPES;
+
+const NO_CONFIRM =
+  "Dieser Client kann keine Rückfrage anzeigen (MCP-Elicitation) – nichts ausgeführt. " +
+  "Schreiben nur in einem Client mit Elicitation (Claude Code, Claude Desktop).";
 
 const COMMIT_HINT = "Erst nach ausdrücklichem OK des Nutzers commit mit diesem Token aufrufen.";
 
@@ -183,15 +187,20 @@ export function registerWrite(server: McpServer, ctx: ToolContext): void {
       description: describe(
         info,
         "Führt einen mit prepare_* vorbereiteten Schreibvorgang aus – exakt den gezeigten Request. " +
-          "NUR aufrufen, nachdem der Nutzer die Vorschau gesehen und ausdrücklich zugestimmt hat.",
+          "NUR aufrufen, nachdem der Nutzer die Vorschau gesehen und ausdrücklich zugestimmt hat. " +
+          "Der Server fragt den Nutzer vor dem Ausführen selbst noch einmal (Elicitation); ohne Ja wird nichts geschrieben.",
       ),
       inputSchema: z.object({ token: z.string().regex(/^[0-9a-f]{32}$/) }),
       annotations: DESTRUCTIVE,
     },
-    async ({ token }: { token: string }) => {
+    async ({ token }: { token: string }, req: ServerContext) => {
       let op: PendingOp;
       try {
+        op = pending.peek(token, info.mandant);
+        const decision = await ctx.confirm(op.preview, req);
+        if (decision === "unsupported") return errorResult(ctx, NO_CONFIRM);
         op = pending.take(token, info.mandant);
+        if (decision === "no") return errorResult(ctx, "Vom Nutzer abgelehnt – nichts ausgeführt, Token verbraucht.");
       } catch (e) {
         if (e instanceof PendingError) return errorResult(ctx, e.message);
         throw e;

@@ -1,10 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/server";
+import { elicitConfirm, type Confirm } from "./confirm.js";
 import { registerAll, type ToolContext } from "./tools/registry.js";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.3.0";
 
-export function createMcpServer(ctx: ToolContext): McpServer {
-  const server = new McpServer({ name: `lexoffice-${ctx.info.mandant}`, version: VERSION });
-  registerAll(server, ctx);
+export type ServerDeps = Omit<ToolContext, "confirm"> & { confirm?: Confirm };
+
+export function createMcpServer(deps: ServerDeps): McpServer {
+  const server = new McpServer({ name: `lexoffice-${deps.info.mandant}`, version: VERSION });
+  registerAll(server, { ...deps, confirm: deps.confirm ?? elicitConfirm(server) });
   return server;
 }

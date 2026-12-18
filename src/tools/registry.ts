@@ -1,6 +1,7 @@
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 import type { AuditLog } from "../audit.js";
+import type { Confirm } from "../confirm.js";
 import type { Mandant } from "../config.js";
 import type { LexwareClient } from "../lexware/client.js";
 import type { MandantInfo } from "../mandant.js";
@@ -13,6 +14,8 @@ export interface ToolContext {
   info: MandantInfo;
   pending: PendingStore;
   log: AuditLog;
+  /** Asks the user before a commit executes. */
+  confirm: Confirm;
 }
 
 export const MANDANT_RULE =
