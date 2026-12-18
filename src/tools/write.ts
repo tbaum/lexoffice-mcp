@@ -198,6 +198,7 @@ export function registerWrite(server: McpServer, ctx: ToolContext): void {
       try {
         op = pending.peek(token, info.mandant);
         const decision = await ctx.confirm(op.preview, req);
+        if (typeof decision === "object") return decision.ask;
         if (decision === "unsupported") return errorResult(ctx, NO_CONFIRM);
         op = pending.take(token, info.mandant);
         if (decision === "no") return errorResult(ctx, "Vom Nutzer abgelehnt – nichts ausgeführt, Token verbraucht.");

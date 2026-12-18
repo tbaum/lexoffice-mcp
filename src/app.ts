@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { elicitConfirm, type Confirm } from "./confirm.js";
 import { registerAll, type ToolContext } from "./tools/registry.js";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 
 export type ServerDeps = Omit<ToolContext, "confirm"> & { confirm?: Confirm };
 
