@@ -54,19 +54,26 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
      docker run -i --rm --env-file "$HOME/.config/lexoffice-mcp/meinefirma.env" lexoffice-mcp:0.2.0
    ```
 
-   **Oder in Claude Desktop** (`claude_desktop_config.json`, Pfad ausgeschrieben — `~` und
-   `$HOME` werden dort nicht ersetzt):
+   **Zusätzlich im Chat der Claude-Desktop-App** (der Code-Tab nutzt schon die Einträge oben):
+   `~/Library/Application Support/Claude/claude_desktop_config.json`, App vorher schließen.
+   Pfade ausschreiben — `~` und `$HOME` werden dort nicht ersetzt, und die App kennt nicht den
+   `PATH` der Shell, daher `docker` mit vollem Pfad (`which docker`):
 
    ```json
    {
      "mcpServers": {
        "lexoffice-meinefirma": {
-         "command": "docker",
+         "command": "/usr/local/bin/docker",
          "args": ["run", "-i", "--rm", "--env-file", "/Users/<du>/.config/lexoffice-mcp/meinefirma.env", "lexoffice-mcp:0.2.0"]
        }
      }
    }
    ```
+
+   **Im Chat greift das Plugin nicht** (Schritt 6 wirkt nur in Claude Code):
+   - keine Mandanten-Sperre je Unterhaltung — bei mehreren Firmen selbst darauf achten, die Zeile
+     `Mandant: …` jeder Antwort zeigt, welche Firma gemeint ist;
+   - die Nachfrage vor `commit` kommt nur von der App: bei `commit` **nie „immer erlauben“** wählen.
 
 5. **Prüfen:** `claude mcp list` zeigt `lexoffice-meinefirma … ✓ Connected`. In Claude:
    „Zeig mir das lexoffice-Profil“ → Antwort beginnt mit `Mandant: Meine Firma GmbH (meinefirma)`.
