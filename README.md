@@ -1,5 +1,7 @@
 # lexoffice-mcp
 
+> Inoffizielles Werkzeug, nicht von Lexware. „lexoffice“ und „Lexware Office“ sind Marken ihrer Inhaber.
+
 Lokaler MCP-Server für die Lexware-Office-API (lexoffice). Läuft als Docker-Container über
 stdio — Claude Code oder Claude Desktop startet ihn selbst, es gibt keinen Port und keinen Login.
 
