@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Local MCP server (stdio, Docker) for the Lexware Office (lexoffice) API, one instance per company",
+  "description": "Local MCP server (stdio, Docker or Node) for the Lexware Office (lexoffice) API, one instance per company",
   "scripts": {
     "build": "tsc -b",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "bundle": "npm run typecheck && npm test && node scripts/bundle.mjs && node --test scripts/bundle.test.mjs",
+    "install-local": "npm run bundle && node scripts/install-local.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.3.0",
@@ -17,6 +19,7 @@
   },
   "devDependencies": {
     "@types/node": "24.19.1",
+    "esbuild": "0.28.2",
     "typescript": "7.0.2",
     "vitest": "5.0.3"
   },

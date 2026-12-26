@@ -2,8 +2,15 @@
 
 > Inoffizielles Werkzeug, nicht von Lexware. „lexoffice“ und „Lexware Office“ sind Marken ihrer Inhaber.
 
-Lokaler MCP-Server für die Lexware-Office-API (lexoffice). Läuft als Docker-Container über
-stdio — Claude Code oder Claude Desktop startet ihn selbst, es gibt keinen Port und keinen Login.
+Lokaler MCP-Server für die Lexware-Office-API (lexoffice). Läuft über stdio, als Docker-Container
+oder direkt mit Node — Claude Code oder Claude Desktop startet ihn selbst, es gibt keinen Port und
+keinen Login.
+
+| | Docker | Node |
+|---|---|---|
+| Voraussetzung | Docker läuft | Node ≥ 24.14.1 |
+| Isolation | Container sieht nur den Key seiner Firma | Prozess hat deine Rechte, kann also auch deine übrigen Dateien lesen |
+| Node-Version | im Image festgelegt | die installierte |
 
 **Eine Instanz je Firma.** Jede Instanz kennt nur den API-Key ihrer Firma und startet nicht,
 wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim Start gegen
@@ -44,23 +51,39 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
    | `LEXOFFICE_API_KEY` | ja | der Key aus Schritt 1 |
    | `DEBUG` | nein | `true` loggt API-Aufrufe (ohne Key) nach stderr |
 
-3. **Image bauen** (Tests laufen beim Bauen mit):
+   **Anführungszeichen:** Docker übernimmt sie als Teil des Werts, dort nie setzen. Node entfernt sie
+   und schneidet ohne sie ab `#` ab — enthält der Firmenname ein `#`, für Node in `"…"` setzen.
+   Variablen, die in der Umgebung schon gesetzt sind, haben bei Node Vorrang vor der Datei.
+
+3. **Bauen** (Tests laufen jeweils mit) — eine der beiden Varianten:
 
    ```bash
-   docker build -t lexoffice-mcp:latest .
+   docker build -t lexoffice-mcp:latest .   # Docker
+   npm ci && npm run install-local          # Node
    ```
+
+   `install-local` legt eine einzelne `server.mjs` nach `~/.local/share/lexoffice-mcp/<version>/`,
+   unabhängig vom Checkout. Eine vorhandene Version wird nie überschrieben. Der Link `current`
+   zeigt auf die zuletzt installierte Version, die Einträge aus Schritt 4 bleiben bei Updates gleich.
+   Zurück auf eine ältere: `ln -sfn <version> ~/.local/share/lexoffice-mcp/current`.
 
 4. **In Claude Code eintragen** (für alle Projekte):
 
    ```bash
+   # Docker
    claude mcp add lexoffice-meinefirma --scope user -- \
      docker run -i --rm --env-file "$HOME/.config/lexoffice-mcp/meinefirma.env" lexoffice-mcp:latest
+
+   # Node
+   claude mcp add lexoffice-meinefirma --scope user -- \
+     "$(which node)" --env-file="$HOME/.config/lexoffice-mcp/meinefirma.env" \
+     "$HOME/.local/share/lexoffice-mcp/current/server.mjs"
    ```
 
    **Zusätzlich im Chat der Claude-Desktop-App** (der Code-Tab nutzt schon die Einträge oben):
    `~/Library/Application Support/Claude/claude_desktop_config.json`, App vorher schließen.
    Pfade ausschreiben — `~` und `$HOME` werden dort nicht ersetzt, und die App kennt nicht den
-   `PATH` der Shell, daher `docker` mit vollem Pfad (`which docker`):
+   `PATH` der Shell, daher `docker` bzw. `node` mit vollem Pfad (`which docker`, `which node`):
 
    ```json
    {
@@ -71,6 +94,13 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
        }
      }
    }
+   ```
+
+   Mit Node stattdessen:
+
+   ```json
+   "command": "/opt/homebrew/bin/node",
+   "args": ["--env-file=/Users/<du>/.config/lexoffice-mcp/meinefirma.env", "/Users/<du>/.local/share/lexoffice-mcp/current/server.mjs"]
    ```
 
    **Im Chat greift das Plugin nicht** (Schritt 6 wirkt nur in Claude Code):
@@ -110,6 +140,7 @@ Mehrere Firmen: Schritte 2 und 4 je Firma wiederholen, mit eigenem `MANDANT` und
 
 ```bash
 npm ci && npm test && npm run build
+npm run bundle   # Tests + dist/bundle/server.mjs samt Lizenzen, geprüft ohne node_modules
 ```
 
 Teile von `src/lexware/` und `src/tools/schemas.ts` stammen aus
