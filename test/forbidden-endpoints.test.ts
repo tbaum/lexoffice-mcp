@@ -40,7 +40,7 @@ describe("tool surface", () => {
     const tools = await listTools(ctx);
     for (const t of tools) {
       const short = t.name.replace("lexoffice_acme_", "");
-      if (short === "commit") continue;
+      if (short === "commit" || short === "confirm_card") continue;
       expect(EXAMPLES, `example missing for ${short}`).toHaveProperty(short);
       const r = await callTool(ctx, t.name, EXAMPLES[short]);
       expect(r.isError, `${short}: ${texts(r).join(" ")}`).toBeFalsy();

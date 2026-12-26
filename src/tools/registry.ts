@@ -13,6 +13,7 @@ export interface ToolContext {
   client: LexwareClient;
   info: MandantInfo;
   pending: PendingStore;
+  cardKey: Buffer;
   log: AuditLog;
   /** Asks the user before a commit executes. */
   confirm: Confirm;

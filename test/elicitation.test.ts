@@ -10,7 +10,7 @@ type Answer = { action: "accept" | "decline" | "cancel"; content?: Record<string
 
 async function commitOverStdio(capabilities: object, answer?: Answer) {
   const { client, requests } = fakeLexware({ "POST /v1/contacts": () => ({ id: "c-9" }) });
-  const deps = { client, info: ACME, pending: new PendingStore(), log: { write: () => {} } };
+  const deps = { client, info: ACME, pending: new PendingStore(), cardKey: Buffer.alloc(32, 1), log: { write: () => {} } };
   const token = deps.pending.put({ mandant: "acme", operation: "create_contact", method: "POST", path: "/v1/contacts", body: {}, preview: "Kontakt X GmbH anlegen" });
 
   const input = new PassThrough();
@@ -74,7 +74,7 @@ describe("commit confirmation over MCP elicitation", () => {
 
 async function commitModern(capabilities: object, answer?: Answer) {
   const { client, requests } = fakeLexware({ "POST /v1/contacts": () => ({ id: "c-9" }) });
-  const deps = { client, info: ACME, pending: new PendingStore(), log: { write: () => {} } };
+  const deps = { client, info: ACME, pending: new PendingStore(), cardKey: Buffer.alloc(32, 1), log: { write: () => {} } };
   const token = deps.pending.put({ mandant: "acme", operation: "create_contact", method: "POST", path: "/v1/contacts", body: {}, preview: "Kontakt X GmbH anlegen" });
 
   const input = new PassThrough();

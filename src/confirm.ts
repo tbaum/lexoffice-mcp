@@ -7,6 +7,7 @@ import {
   type McpServer,
   type ServerContext,
 } from "@modelcontextprotocol/server";
+import { showsCards } from "./card.js";
 
 export type Confirmation = "yes" | "no" | "unsupported" | { ask: InputRequiredResult };
 export type Confirm = (message: string, req: ServerContext) => Promise<Confirmation>;
@@ -26,6 +27,11 @@ function decide(action: string, content: Record<string, unknown> | undefined): C
 function perRequestCapabilities(req: ServerContext): ClientCapabilities | undefined {
   const envelope = req.mcpReq.envelope as Record<string, unknown> | undefined;
   return envelope?.[CLIENT_CAPABILITIES_META_KEY] as ClientCapabilities | undefined;
+}
+
+export function needsCard(server: McpServer, req: ServerContext): boolean {
+  const capabilities = perRequestCapabilities(req) ?? server.server.getClientCapabilities();
+  return !capabilities?.elicitation && showsCards(capabilities);
 }
 
 /**

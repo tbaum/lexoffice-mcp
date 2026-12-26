@@ -1,5 +1,7 @@
 import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
 import * as z from "zod";
+import { CARD_META, CARD_ONLY_META, redeemOp, registerCard, sealOp } from "../card.js";
+import { needsCard } from "../confirm.js";
 import { LexwareApiError } from "../lexware/errors.js";
 import { PendingError, type PendingOp } from "../pending.js";
 import { deepMergePatch, mergeAddresses } from "./merge.js";
@@ -28,10 +30,16 @@ const DRAFT_SHAPES = {
 type DraftType = keyof typeof DRAFT_SHAPES;
 
 const NO_CONFIRM =
-  "Dieser Client kann keine Rückfrage anzeigen (MCP-Elicitation) – nichts ausgeführt. " +
-  "Schreiben nur in einem Client mit Elicitation (Claude Code, Claude Desktop).";
+  "Dieser Client kann keine Rückfrage anzeigen – nichts ausgeführt. " +
+  "Schreiben geht in Claude Code und im Chat der Claude-Desktop-App.";
 
 const COMMIT_HINT = "Erst nach ausdrücklichem OK des Nutzers commit mit diesem Token aufrufen.";
+
+const CONFIRM_TOOL = "confirm_card";
+const CARD_SHOWN =
+  "Die Karte im Chat zeigt dem Nutzer die Änderung mit „Ausführen“ und „Abbrechen“ und nach dem Klick das Ergebnis; geschrieben wird erst durch seinen Klick. " +
+  "Antworte nur mit dem Satz „Bitte in der Karte bestätigen.“ – ohne Status und ohne die Angaben zu wiederholen, denn deine Antwort bleibt nach dem Klick stehen. " +
+  "Weder commit noch prepare erneut aufrufen.";
 
 function optional(shape: Record<string, z.ZodType>): Record<string, z.ZodType> {
   return Object.fromEntries(Object.entries(shape).map(([k, v]) => [k, v.optional()]));
@@ -41,8 +49,8 @@ function errorResult(ctx: ToolContext, message: string): CallToolResult {
   return { isError: true, content: [{ type: "text", text: ctx.info.header }, { type: "text", text: message }] };
 }
 
-/** Human-readable summary of a body: who, what, how much — then the full JSON. */
-function preview(title: string, method: string, path: string, body: Record<string, unknown>, before?: Record<string, unknown>): string {
+/** Human-readable summary of a body: who, what, how much. */
+function summarize(title: string, method: string, path: string, body: Record<string, unknown>, before?: Record<string, unknown>): string {
   const lines = [title, `Request: ${method} ${path}`];
   const address = body.address as { name?: string; contactId?: string } | undefined;
   if (address?.name || address?.contactId) lines.push(`Empfänger: ${address.name ?? `Kontakt ${address.contactId}`}`);
@@ -68,13 +76,12 @@ function preview(title: string, method: string, path: string, body: Record<strin
       if (a !== b) lines.push(`- ${key}: ${a ?? "–"} → ${b}`);
     }
   }
-  // Never truncated: commit executes exactly this body, so the user must be able to see all of it.
-  lines.push("Vollständiger Request-Body:", JSON.stringify(body, null, 2));
   return lines.join("\n");
 }
 
 export function registerWrite(server: McpServer, ctx: ToolContext): void {
   const { client, info, pending } = ctx;
+  registerCard(server);
 
   const prepare = (
     name: string,
@@ -85,14 +92,23 @@ export function registerWrite(server: McpServer, ctx: ToolContext): void {
     server.registerTool(
       toolName(info.mandant, name),
       {
-        description: describe(info, `${text} Schreibt NICHTS: liefert Vorschau und Token. ${COMMIT_HINT}`),
+        description: describe(info, `${text} Schreibt NICHTS: liefert Vorschau und Token oder zeigt dem Nutzer eine Bestätigungskarte. ${COMMIT_HINT}`),
         inputSchema,
         annotations: RO,
+        _meta: CARD_META,
       },
-      async (args: unknown) => {
+      async (args: unknown, req: ServerContext): Promise<CallToolResult> => {
         const { op, title, before } = await build(args);
-        const text = preview(title, op.method, op.path, op.body as Record<string, unknown>, before);
-        const token = pending.put({ ...op, mandant: info.mandant, preview: `${info.header}\n${text}` });
+        const summary = summarize(title, op.method, op.path, op.body as Record<string, unknown>, before);
+        // Never truncated: exactly this body is executed, so the user must be able to see all of it.
+        const request = JSON.stringify(op.body, null, 2);
+        const text = `${summary}\nVollständiger Request-Body:\n${request}`;
+        const prepared: PendingOp = { ...op, mandant: info.mandant, preview: `${info.header}\n${text}` };
+        if (needsCard(server, req)) {
+          const change = { tool: toolName(info.mandant, CONFIRM_TOOL), token: sealOp(ctx.cardKey, prepared), preview: `${info.header}\n${summary}`, request };
+          return { ...reply(info, undefined, CARD_SHOWN), _meta: { "lexoffice-mcp/change": change } };
+        }
+        const token = pending.put(prepared);
         return {
           content: [
             { type: "text", text: info.header },
@@ -181,6 +197,33 @@ export function registerWrite(server: McpServer, ctx: ToolContext): void {
     },
   );
 
+  const execute = async (op: PendingOp): Promise<CallToolResult> => {
+    const [path, rawQuery] = op.path.split("?");
+    const query = rawQuery ? Object.fromEntries(new URLSearchParams(rawQuery)) : undefined;
+    try {
+      const res = await client.request<{ id: string; version?: number }>(op.method, path!, { body: op.body, query, idempotent: false });
+      ctx.log.write({ mandant: info.mandant, operation: op.operation, status: 200, resultId: res.id, outcome: "ok" });
+      let summary = `Ausgeführt: ${op.operation}, id ${res.id}.`;
+      if (op.operation.startsWith("create_draft:")) {
+        // Read-back is informational only: the draft exists, a failure here must not look like a failed write.
+        try {
+          const doc = await client.get<{ voucherNumber?: string; voucherStatus?: string }>(`${path}/${res.id}`);
+          summary += ` Nummer ${doc.voucherNumber ?? "–"}, Status ${doc.voucherStatus ?? "–"}.`;
+        } catch {
+          summary += " Entwurf angelegt; Nummer konnte nicht gelesen werden – nicht erneut anlegen.";
+        }
+      }
+      return reply(info, res, summary);
+    } catch (e) {
+      const status = e instanceof LexwareApiError ? e.status : 0;
+      const unknown = status === 0 || status >= 500;
+      ctx.log.write({ mandant: info.mandant, operation: op.operation, status, outcome: unknown ? "unknown" : "error" });
+      if (unknown) return errorResult(ctx, "Status unklar – in lexoffice prüfen, ob der Vorgang angelegt wurde. Nicht automatisch wiederholen.");
+      if (status === 409) return errorResult(ctx, "Datensatz wurde inzwischen geändert – neu vorbereiten.");
+      return errorResult(ctx, `lexoffice lehnt ab (HTTP ${status}): ${(e as Error).message}`);
+    }
+  };
+
   server.registerTool(
     toolName(info.mandant, "commit"),
     {
@@ -206,29 +249,25 @@ export function registerWrite(server: McpServer, ctx: ToolContext): void {
         if (e instanceof PendingError) return errorResult(ctx, e.message);
         throw e;
       }
-      const [path, rawQuery] = op.path.split("?");
-      const query = rawQuery ? Object.fromEntries(new URLSearchParams(rawQuery)) : undefined;
+      return execute(op);
+    },
+  );
+
+  server.registerTool(
+    toolName(info.mandant, CONFIRM_TOOL),
+    {
+      description: describe(info, "Nur für die Bestätigungskarte: führt den gezeigten Request aus oder verwirft ihn."),
+      inputSchema: z.object({ token: z.string(), execute: z.boolean() }),
+      annotations: DESTRUCTIVE,
+      _meta: CARD_ONLY_META,
+    },
+    async ({ token, execute: confirmed }: { token: string; execute: boolean }) => {
       try {
-        const res = await client.request<{ id: string; version?: number }>(op.method, path!, { body: op.body, query, idempotent: false });
-        ctx.log.write({ mandant: info.mandant, operation: op.operation, status: 200, resultId: res.id, outcome: "ok" });
-        let summary = `Ausgeführt: ${op.operation}, id ${res.id}.`;
-        if (op.operation.startsWith("create_draft:")) {
-          // Read-back is informational only: the draft exists, a failure here must not look like a failed write.
-          try {
-            const doc = await client.get<{ voucherNumber?: string; voucherStatus?: string }>(`${path}/${res.id}`);
-            summary += ` Nummer ${doc.voucherNumber ?? "–"}, Status ${doc.voucherStatus ?? "–"}.`;
-          } catch {
-            summary += " Entwurf angelegt; Nummer konnte nicht gelesen werden – nicht erneut anlegen.";
-          }
-        }
-        return reply(info, res, summary);
+        const op = redeemOp(ctx.cardKey, token);
+        return confirmed ? await execute(op) : reply(info, undefined, "Vom Nutzer abgebrochen – nichts ausgeführt.");
       } catch (e) {
-        const status = e instanceof LexwareApiError ? e.status : 0;
-        const unknown = status === 0 || status >= 500;
-        ctx.log.write({ mandant: info.mandant, operation: op.operation, status, outcome: unknown ? "unknown" : "error" });
-        if (unknown) return errorResult(ctx, "Status unklar – in lexoffice prüfen, ob der Vorgang angelegt wurde. Nicht automatisch wiederholen.");
-        if (status === 409) return errorResult(ctx, "Datensatz wurde inzwischen geändert – neu vorbereiten.");
-        return errorResult(ctx, `lexoffice lehnt ab (HTTP ${status}): ${(e as Error).message}`);
+        if (e instanceof PendingError) return errorResult(ctx, e.message);
+        throw e;
       }
     },
   );

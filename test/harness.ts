@@ -55,7 +55,7 @@ export function makeCtx(client: LexwareClient, info: MandantInfo = ACME, answer:
   const audit: AuditEntry[] = [];
   const asked: string[] = [];
   const confirm: Confirm = async (message) => (asked.push(message), answer);
-  const ctx: ToolContext = { client, info, pending: new PendingStore(), log: { write: (e) => audit.push(e) }, confirm };
+  const ctx: ToolContext = { client, info, pending: new PendingStore(), cardKey: Buffer.alloc(32, 1), log: { write: (e) => audit.push(e) }, confirm };
   return { ctx, audit, asked };
 }
 

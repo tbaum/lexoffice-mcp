@@ -23,7 +23,11 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
 - **Schreiben nur zweistufig:** `prepare_*` zeigt eine Vorschau und gibt ein einmaliges Token
   (10 min gültig, nur im Speicher); erst `commit` führt genau diesen Vorgang aus. Vor dem Ausführen
   fragt der Server selbst nach (MCP-Elicitation, Dialog „Jetzt in lexoffice ausführen“) — ohne Ja
-  wird nichts geschrieben. Ein Client ohne Elicitation kann nicht schreiben.
+  wird nichts geschrieben.
+- **Im Chat der Claude-Desktop-App** zeigt `prepare_*` stattdessen eine Karte mit „Ausführen“ und
+  „Abbrechen“ (MCP Apps), `commit` entfällt. Der Klick braucht ein signiertes Kennzeichen, das nur die
+  Karte erhält (`_meta`, nicht im Text für das Modell) und das nach zehn Minuten verfällt. Ein Client, der
+  weder Dialog noch Karte kann, kann nicht schreiben.
 - **Gibt es nicht:** Festschreiben (finalize), Löschen, Webhooks, Datei-Uploads.
 - **Protokoll:** jeder `commit` schreibt eine JSON-Zeile nach stderr (Firma, Vorgang, Status,
   Id) — nie Inhalte oder Keys. Claude Code legt stderr im MCP-Log ab.
@@ -106,8 +110,7 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
    **Im Chat greift das Plugin nicht** (Schritt 6 wirkt nur in Claude Code):
    - keine Mandanten-Sperre je Unterhaltung — bei mehreren Firmen selbst darauf achten, die Zeile
      `Mandant: …` jeder Antwort zeigt, welche Firma gemeint ist;
-   - die Nachfrage vor `commit` stellt der Server selbst (Elicitation) — sie greift auch bei
-     „immer erlauben“; kann die App keine Elicitation, verweigert `commit` das Schreiben.
+   - geschrieben wird erst nach dem Klick auf „Ausführen“ in der Karte — auch bei „immer erlauben“.
 
 5. **Prüfen:** `claude mcp list` zeigt `lexoffice-meinefirma … ✓ Connected`. In Claude:
    „Zeig mir das lexoffice-Profil“ → Antwort beginnt mit `Mandant: Meine Firma GmbH (meinefirma)`.
