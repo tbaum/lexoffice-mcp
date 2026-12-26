@@ -59,7 +59,7 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
    und schneidet ohne sie ab `#` ab — enthält der Firmenname ein `#`, für Node in `"…"` setzen.
    Variablen, die in der Umgebung schon gesetzt sind, haben bei Node Vorrang vor der Datei.
 
-3. **Bauen** (Tests laufen jeweils mit) — eine der beiden Varianten:
+3. **Bauen** (Tests laufen jeweils mit) — eine der beiden Varianten, oder fertig herunterladen (unten):
 
    ```bash
    docker build -t lexoffice-mcp:latest .   # Docker
@@ -70,6 +70,17 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
    unabhängig vom Checkout. Eine vorhandene Version wird nie überschrieben. Der Link `current`
    zeigt auf die zuletzt installierte Version, die Einträge aus Schritt 4 bleiben bei Updates gleich.
    Zurück auf eine ältere: `ln -sfn <version> ~/.local/share/lexoffice-mcp/current`.
+
+   **Node ohne Bauen:** die fertige `server.mjs` aus dem
+   [Release](https://github.com/tbaum/lexoffice-mcp/releases/latest) an dieselbe Stelle legen:
+
+   ```bash
+   VERSION=0.4.0
+   DIR="$HOME/.local/share/lexoffice-mcp"
+   curl -fL --create-dirs --output-dir "$DIR/$VERSION" --remote-name-all \
+     "https://github.com/tbaum/lexoffice-mcp/releases/download/v$VERSION/{server.mjs,LICENSE,NOTICE,THIRD-PARTY-LICENSES}" &&
+     ln -sfn "$VERSION" "$DIR/current"
+   ```
 
 4. **In Claude Code eintragen** (für alle Projekte):
 
