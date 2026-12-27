@@ -50,6 +50,14 @@ async function serveCompany(companyLine, reportedName) {
   });
 }
 
+function replyTo(stdout, id) {
+  return stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((r) => r.id === id);
+}
+
+async function packageVersion() {
+  return JSON.parse(await readFile("package.json", "utf8")).version;
+}
+
 test("fails cleanly without configuration", async () => {
   const { code, stdout, stderr } = await run(["server.mjs"]);
   assert.equal(code, 1);
@@ -64,12 +72,16 @@ for (const [title, line, name] of [
 ]) {
   test(`serves the tools without node_modules, company name with ${title}`, async () => {
     const { stdout, stderr } = await serveCompany(line, name);
-    const replies = stdout.split("\n").filter(Boolean).map((l) => JSON.parse(l));
-    const tools = replies.find((r) => r.id === 2)?.result.tools.map((t) => t.name);
+    const tools = replyTo(stdout, 2)?.result.tools.map((t) => t.name);
     assert.ok(tools?.includes("lexoffice_acme_get_profile"), stderr);
     assert.ok(tools.includes("lexoffice_acme_commit"));
   });
 }
+
+test("reports the version from package.json", async () => {
+  const { stdout, stderr } = await serveCompany("EXPECTED_COMPANY_NAME=Acme GmbH", "Acme GmbH");
+  assert.equal(replyTo(stdout, 1)?.result.serverInfo.version, await packageVersion(), stderr);
+});
 
 test("refuses to start for another company", async () => {
   const { code, stderr } = await serveCompany("EXPECTED_COMPANY_NAME=Acme GmbH", "Other GmbH");
@@ -84,7 +96,7 @@ test("ships the licenses of every bundled package", async () => {
 });
 
 test("installs once per version, points current to it and never overwrites a different build", async () => {
-  const { version } = JSON.parse(await readFile("package.json", "utf8"));
+  const version = await packageVersion();
   const root = join(dir, ".local/share/lexoffice-mcp");
   const installed = join(root, version, "server.mjs");
   const current = join(root, "current");
