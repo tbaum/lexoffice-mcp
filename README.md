@@ -75,7 +75,7 @@ wenn der Key zu einer anderen Firma gehört (`EXPECTED_COMPANY_NAME` wird beim S
    [Release](https://github.com/tbaum/lexoffice-mcp/releases/latest) an dieselbe Stelle legen:
 
    ```bash
-   VERSION=0.4.0
+   VERSION=0.4.1
    DIR="$HOME/.local/share/lexoffice-mcp"
    curl -fL --create-dirs --output-dir "$DIR/$VERSION" --remote-name-all \
      "https://github.com/tbaum/lexoffice-mcp/releases/download/v$VERSION/{server.mjs,LICENSE,NOTICE,THIRD-PARTY-LICENSES}" &&
